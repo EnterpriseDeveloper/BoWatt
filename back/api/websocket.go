@@ -1,28 +1,63 @@
 package api
 
 import (
-	"fmt"
+	"sync"
 
+	apiDb "github.com/EnterpriseDeveloper/bowatt/db"
 	"github.com/labstack/echo/v5"
 	"golang.org/x/net/websocket"
 )
 
-func WebsocketHandler(c *echo.Context) error {
-	websocket.Handler(func(ws *websocket.Conn) {
-		defer ws.Close()
-		for {
-			// Write
-			if err := websocket.Message.Send(ws, "Hello, Client!"); err != nil {
-				c.Logger().Error("failed to write WS message", "error", err)
-			}
+var (
+	clients   = make(map[*websocket.Conn]bool)
+	clientsMu sync.RWMutex
+)
 
-			// Read
-			msg := ""
+func addClient(ws *websocket.Conn) {
+	clientsMu.Lock()
+	defer clientsMu.Unlock()
+	clients[ws] = true
+}
+
+func removeClient(ws *websocket.Conn) {
+	clientsMu.Lock()
+	defer clientsMu.Unlock()
+	delete(clients, ws)
+}
+
+func broadcastNewImage(img apiDb.Image) {
+	payload := map[string]any{
+		"type": "new_image",
+		"data": img,
+	}
+
+	clientsMu.RLock()
+	list := make([]*websocket.Conn, 0, len(clients))
+	for ws := range clients {
+		list = append(list, ws)
+	}
+	clientsMu.RUnlock()
+
+	for _, ws := range list {
+		if err := websocket.JSON.Send(ws, payload); err != nil {
+			removeClient(ws)
+			_ = ws.Close()
+		}
+	}
+}
+
+func WsHandler(c *echo.Context) error {
+	websocket.Handler(func(ws *websocket.Conn) {
+		defer removeClient(ws)
+		addClient(ws)
+
+		for {
+			var msg string
 			if err := websocket.Message.Receive(ws, &msg); err != nil {
-				c.Logger().Error("failed to write WS message", "error", err)
+				return
 			}
-			fmt.Printf("%s\n", msg)
 		}
 	}).ServeHTTP(c.Response(), c.Request())
+
 	return nil
 }

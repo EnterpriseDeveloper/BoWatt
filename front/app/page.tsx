@@ -1,5 +1,6 @@
 "use client";
 
+import { Message } from "@/components/message";
 import { useEffect, useState } from "react";
 
 type Post = {
@@ -13,6 +14,7 @@ export default function Home() {
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
   const [posts, setPosts] = useState<Post[]>([]);
   const [error, setError] = useState<string>("");
+  const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -47,12 +49,13 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [backendUrl]);
+  }, [backendUrl, refreshTick]);
 
   return (
     <div>
       <main className="mx-auto max-w-5xl p-6">
         <h1 className="mb-6 text-2xl font-bold">Posts</h1>
+        <Message onNewImage={() => setRefreshTick((t) => t + 1)} />
 
         {error ? (
           <p className="mb-4 text-sm font-medium text-red-600">{error}</p>

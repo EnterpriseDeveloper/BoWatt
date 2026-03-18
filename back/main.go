@@ -20,11 +20,12 @@ func main() {
 		log.Fatal("No .env file found")
 	}
 
-	// This is not great practice, but it's a quick and dirty way to get the database up and running.
 	database, err := db.ConnectDB()
 	if err != nil {
 		log.Fatal("Database connection failed: ", err)
 	}
+
+	// This is not great practice, but it's a quick and dirty way to get the database up and running.
 	if err := database.AutoMigrate(&db.Image{}); err != nil {
 		log.Fatal("Database migration failed: ", err)
 	} else {
@@ -52,14 +53,14 @@ func main() {
 	)
 
 	e.Static("/uploads", "./uploads")
-	e.GET("/ws", api.WebsocketHandler)
+	e.GET("/ws", api.WsHandler)
 
 	e.GET("/ping", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "true")
 	})
 
-	e.POST("/uploads", api.CreateImageHandler, api.UploadValidationMiddleware())
-	e.GET("/posts", api.GetPostsHandler)
+	e.POST("/uploads", api.CreateImageHandler(database), api.UploadValidationMiddleware())
+	e.GET("/posts", api.GetPostsHandler(database))
 
 	port := os.Getenv("PORT")
 	e.Logger.Error("failed to start server", "error", e.Start(":"+port))

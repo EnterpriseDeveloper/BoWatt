@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type CreatePostModalProps = {
   open: boolean;
@@ -9,6 +9,9 @@ type CreatePostModalProps = {
 
 export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [tags, setTags] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [error, setError] = useState<string>("");
 
   useEffect(() => {
     if (!open) return;
@@ -27,6 +30,19 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
   }, [open, onClose]);
 
   if (!open) return null;
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const trimmedTags = tags.trim();
+
+    if (!imageFile && !trimmedTags) {
+      setError("Image and tags are required.");
+      return;
+    }
+
+    setError("");
+    onClose();
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -51,22 +67,43 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
           </button>
         </div>
 
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            onClose();
-          }}
-        >
+        <form className="space-y-3" onSubmit={handleSubmit}>
           <label className="block">
-            <span className="mb-1 block text-sm font-medium text-gray-700">
-              Caption
+            <span className="mb-1 block text-sm font-medium text-black">
+              Image
             </span>
             <input
-              className="w-full rounded border border-gray-300 px-3 py-2"
-              placeholder="Write something..."
+              type="file"
+              accept="image/png, image/jpeg"
+              className="cursor-pointer w-full rounded border border-gray px-3 py-2 text-black"
+              placeholder="Select image"
+              onChange={(e) => {
+                const file = e.target.files?.[0] ?? null;
+                setImageFile(file);
+                setError("");
+              }}
             />
           </label>
+
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-black">
+              Tags
+            </span>
+            <input
+              type="text"
+              className="w-full rounded border border-gray px-3 py-2 text-black"
+              placeholder="weather, food, etc."
+              value={tags}
+              onChange={(e) => {
+                setTags(e.target.value);
+                setError("");
+              }}
+            />
+          </label>
+
+          {error ? (
+            <p className="text-sm font-medium text-red-600">{error}</p>
+          ) : null}
 
           <div className="flex justify-end gap-2">
             <button

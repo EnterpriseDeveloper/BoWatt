@@ -1,7 +1,7 @@
- "use client";
+"use client";
 
- import { useState } from "react";
- import { CreatePostModal } from "./modals";
+import { useState } from "react";
+import { CreatePostModal } from "./modals";
 
 export function Navbar() {
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);

@@ -51,7 +51,7 @@ func main() {
 		}),
 	)
 
-	e.Static("/", "./uploads")
+	e.Static("/uploads", "./uploads")
 	e.GET("/ws", api.WebsocketHandler)
 
 	e.GET("/ping", func(c *echo.Context) error {

@@ -49,7 +49,8 @@ func GetPostsHandler(c *echo.Context) error {
 	}
 
 	posts := []apiDb.Image{}
-	if err := database.Find(&posts).Error; err != nil {
+	// TODO: add pagination
+	if err := database.Order("created_at DESC").Find(&posts).Error; err != nil {
 		return badRequest(c, "failed to get posts")
 	}
 	return c.JSON(http.StatusOK, posts)

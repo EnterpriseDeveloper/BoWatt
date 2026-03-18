@@ -12,6 +12,7 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
   const [tags, setTags] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [error, setError] = useState<string>("");
+  const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -31,7 +32,7 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
 
   if (!open) return null;
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmedTags = tags.trim();
 
@@ -40,8 +41,38 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
       return;
     }
 
+    setIsUploading(true);
     setError("");
-    onClose();
+
+    try {
+      const formData = new FormData();
+      formData.append("file", imageFile as Blob);
+      formData.append("tags", trimmedTags);
+
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+      const res = await fetch(`${backendUrl}/uploads`, {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        const msg =
+          data?.error ??
+          data?.message ??
+          `Upload failed (status ${res.status})`;
+        setError(msg);
+        return;
+      }
+
+      onClose();
+    } catch (err: unknown) {
+      console.error(err);
+      setError("Upload failed. Please try again.");
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   return (
@@ -115,6 +146,7 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
             </button>
             <button
               type="submit"
+              disabled={isUploading}
               className="cursor-pointer rounded bg-blue-500 px-4 py-2 text-white hover:bg-blue-600"
             >
               Post

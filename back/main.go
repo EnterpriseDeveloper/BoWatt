@@ -10,6 +10,7 @@ import (
 	"log"
 
 	api "github.com/EnterpriseDeveloper/bowatt/api"
+	"github.com/EnterpriseDeveloper/bowatt/db"
 	"github.com/joho/godotenv"
 )
 
@@ -19,19 +20,46 @@ func main() {
 		log.Fatal("No .env file found")
 	}
 
+	// This is not great practice, but it's a quick and dirty way to get the database up and running.
+	database, err := db.ConnectDB()
+	if err != nil {
+		log.Fatal("Database connection failed: ", err)
+	}
+	if err := database.AutoMigrate(&db.Image{}); err != nil {
+		log.Fatal("Database migration failed: ", err)
+	} else {
+		log.Println("Database migrated successfully")
+	}
+
 	e := echo.New()
 
 	e.Use(middleware.RequestLogger())
 	e.Use(middleware.Recover())
 
-	e.Static("/", "../public")
+	// TODO: Not secure, should be limited to the frontend domain
+	e.Use(
+		middleware.CORSWithConfig(middleware.CORSConfig{
+			AllowOrigins: []string{
+				"*",
+			},
+			AllowHeaders: []string{
+				"*",
+			},
+			AllowMethods: []string{
+				"*",
+			},
+		}),
+	)
+
+	e.Static("/", "./uploads")
 	e.GET("/ws", api.WebsocketHandler)
 
 	e.GET("/ping", func(c *echo.Context) error {
 		return c.String(http.StatusOK, "true")
 	})
 
-	e.POST("/uploads", api.CreateImageHandler)
+	e.POST("/uploads", api.CreateImageHandler, api.UploadValidationMiddleware())
+	e.GET("/posts", api.GetPostsHandler)
 
 	port := os.Getenv("PORT")
 	e.Logger.Error("failed to start server", "error", e.Start(":"+port))

@@ -1,0 +1,15 @@
+# dependencies
+front/node_modules
+
+# next.js
+front/.next/
+front/out/
+
+# production
+front/build
+
+# vercel
+.vercel
+front/next-env.d.ts
+
+back/uploads

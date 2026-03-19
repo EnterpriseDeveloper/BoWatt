@@ -46,6 +46,11 @@ func broadcastNewImage(img apiDb.Image) {
 	}
 }
 
+// WsHandler godoc
+// @Summary WebSocket endpoint
+// @Description WebSocket endpoint for real-time updates
+// @Tags system
+// @Router /ws [get]
 func WsHandler(c *echo.Context) error {
 	websocket.Handler(func(ws *websocket.Conn) {
 		defer removeClient(ws)

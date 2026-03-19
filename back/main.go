@@ -1,18 +1,29 @@
 package main
 
 import (
-	"net/http"
 	"os"
 
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
+	echoSwagger "github.com/swaggo/echo-swagger/v2"
 
 	"log"
 
 	api "github.com/EnterpriseDeveloper/bowatt/api"
 	"github.com/EnterpriseDeveloper/bowatt/db"
+	_ "github.com/EnterpriseDeveloper/bowatt/docs"
 	"github.com/joho/godotenv"
 )
+
+// @title Bowatt API
+// @version 1.0
+// @description API for the Bowatt project
+// @termsOfService http://swagger.io/terms/
+// @contact.name API Support
+// @contact.url http://www.swagger.io/support
+// @contact.email support@swagger.io
+// @license.name Apache 2.0
+// @license.url http://www.apache.org/licenses/LICENSE-2.0.html
 
 func main() {
 	err := godotenv.Load()
@@ -52,12 +63,11 @@ func main() {
 		}),
 	)
 
+	e.GET("/swagger/*", echoSwagger.WrapHandler)
 	e.Static("/uploads", "./uploads")
 	e.GET("/ws", api.WsHandler)
 
-	e.GET("/ping", func(c *echo.Context) error {
-		return c.String(http.StatusOK, "true")
-	})
+	e.GET("/ping", api.PingHandler)
 
 	e.POST("/uploads", api.CreateImageHandler(database), api.UploadValidationMiddleware())
 	e.GET("/posts", api.GetPostsHandler(database))

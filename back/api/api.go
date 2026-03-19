@@ -12,6 +12,16 @@ import (
 	"gorm.io/gorm"
 )
 
+// CreateImageHandler godoc
+// @Summary Create image
+// @Description Create a new image/post
+// @Tags images
+// @Accept multipart/form-data
+// @Produce json
+// @Param file formData file true "Image file"
+// @Param tags formData string true "Comma-separated tags"
+// @Success 200 {object} map[string]interface{}
+// @Router /uploads [post]
 func CreateImageHandler(database *gorm.DB) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		req := c.Request()
@@ -44,6 +54,15 @@ func CreateImageHandler(database *gorm.DB) echo.HandlerFunc {
 	}
 }
 
+// GetPostsHandler godoc
+// @Summary Get posts
+// @Description Get images/posts with pagination
+// @Tags images
+// @Produce json
+// @Param page query int false "Page number (1-based)"
+// @Param limit query int false "Page size"
+// @Success 200 {array} db.Image
+// @Router /posts [get]
 func GetPostsHandler(database *gorm.DB) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		// default values
@@ -74,4 +93,13 @@ func GetPostsHandler(database *gorm.DB) echo.HandlerFunc {
 		}
 		return c.JSON(http.StatusOK, posts)
 	}
+}
+
+// @Summary Health check
+// @Description Check if server is alive
+// @Tags system
+// @Success 200 {string} string "true"
+// @Router /ping [get]
+func PingHandler(c *echo.Context) error {
+	return c.String(http.StatusOK, "true")
 }

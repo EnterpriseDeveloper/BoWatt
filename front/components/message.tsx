@@ -2,8 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 
+type NewImageData = {
+  URL: string;
+  Tags: string[];
+  CreatedAt: string;
+  ID: string;
+};
+
 type MessageProps = {
-  onNewImage?: () => void;
+  onNewImage?: (data: NewImageData) => void;
 };
 
 export function Message({ onNewImage }: MessageProps) {
@@ -36,7 +43,7 @@ export function Message({ onNewImage }: MessageProps) {
         setLastEvent(parsed);
 
         if (parsed.type === "new_image") {
-          onNewImageRef.current?.();
+          onNewImageRef.current?.(parsed.data);
         }
       } catch {
         setLastEvent({ type: "unknown", data: event.data });

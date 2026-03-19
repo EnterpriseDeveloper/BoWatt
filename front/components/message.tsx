@@ -1,13 +1,7 @@
 "use client";
 
+import { NewImageData } from "@/sturctures/structures";
 import { useEffect, useRef, useState } from "react";
-
-type NewImageData = {
-  URL: string;
-  Tags: string[];
-  CreatedAt: string;
-  ID: string;
-};
 
 type MessageProps = {
   onNewImage?: (data: NewImageData) => void;
@@ -18,7 +12,7 @@ export function Message({ onNewImage }: MessageProps) {
   const [status, setStatus] = useState("connecting");
   const [lastEvent, setLastEvent] = useState<{
     type: string;
-    data?: { URL?: string };
+    data?: NewImageData;
   } | null>(null);
 
   const onNewImageRef = useRef<MessageProps["onNewImage"]>(onNewImage);
@@ -67,9 +61,14 @@ export function Message({ onNewImage }: MessageProps) {
       {lastEvent?.type === "new_image" ? (
         <div className="text-sm">
           <p className="font-medium">New image received</p>
+          {lastEvent.data?.Title ? (
+            <p className="mt-1 break-all text-xs text-gray-500">
+              Title:{lastEvent.data?.Title}
+            </p>
+          ) : null}
           {lastEvent.data?.URL ? (
             <p className="mt-1 break-all text-xs text-gray-500">
-              {lastEvent.data?.URL}
+              URL:{lastEvent.data?.URL}
             </p>
           ) : null}
         </div>

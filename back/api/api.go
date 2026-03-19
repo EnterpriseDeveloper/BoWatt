@@ -36,9 +36,10 @@ func CreateImageHandler(database *gorm.DB) echo.HandlerFunc {
 		}
 
 		img := &apiDb.Image{
-			ID:   uuid.New(),
-			URL:  url,
-			Tags: pq.StringArray(strings.Split(c.FormValue("tags"), ",")),
+			ID:    uuid.New(),
+			Title: strings.TrimSpace(c.FormValue("title")),
+			URL:   url,
+			Tags:  pq.StringArray(strings.Split(c.FormValue("tags"), ",")),
 		}
 
 		if err := database.Create(img).Error; err != nil {
@@ -61,6 +62,7 @@ func CreateImageHandler(database *gorm.DB) echo.HandlerFunc {
 // @Produce json
 // @Param page query int false "Page number (1-based)"
 // @Param limit query int false "Page size"
+// @Param tag query string false "Filter: any tag contains this substring (case-insensitive)"
 // @Success 200 {array} db.Image
 // @Router /posts [get]
 func GetPostsHandler(database *gorm.DB) echo.HandlerFunc {
@@ -82,13 +84,15 @@ func GetPostsHandler(database *gorm.DB) echo.HandlerFunc {
 
 		offset := (page - 1) * limit
 
+		tagFilter := strings.TrimSpace(c.QueryParam("tag"))
+		q := database.Model(&apiDb.Image{}).Order("created_at DESC")
+		if tagFilter != "" {
+			like := "%" + tagFilter + "%"
+			q = q.Where("EXISTS (SELECT 1 FROM unnest(tags) AS t WHERE t::text ILIKE ?)", like)
+		}
+
 		posts := []apiDb.Image{}
-		if err := database.
-			Order("created_at DESC").
-			Limit(limit).
-			Offset(offset).
-			Find(&posts).
-			Error; err != nil {
+		if err := q.Limit(limit).Offset(offset).Find(&posts).Error; err != nil {
 			return badRequest(c, "failed to get posts")
 		}
 		return c.JSON(http.StatusOK, posts)

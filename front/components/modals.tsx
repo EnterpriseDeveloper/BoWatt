@@ -10,6 +10,7 @@ type CreatePostModalProps = {
 export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const [tags, setTags] = useState("");
+  const [title, setTitle] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [error, setError] = useState<string>("");
   const [isUploading, setIsUploading] = useState(false);
@@ -36,8 +37,8 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
     e.preventDefault();
     const trimmedTags = tags.trim();
 
-    if (!imageFile && !trimmedTags) {
-      setError("Image and tags are required.");
+    if (!imageFile && !trimmedTags && !title) {
+      setError("Image, tags and title are required.");
       return;
     }
 
@@ -48,6 +49,7 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
       const formData = new FormData();
       formData.append("file", imageFile as Blob);
       formData.append("tags", trimmedTags);
+      formData.append("title", title);
 
       const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
       const res = await fetch(`${backendUrl}/uploads`, {
@@ -99,6 +101,21 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
         </div>
 
         <form className="space-y-3" onSubmit={handleSubmit}>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-black">
+              Title
+            </span>
+            <input
+              type="text"
+              className="w-full rounded border border-gray px-3 py-2 text-black"
+              placeholder="Title"
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                setError("");
+              }}
+            />
+          </label>
           <label className="block">
             <span className="mb-1 block text-sm font-medium text-black">
               Image

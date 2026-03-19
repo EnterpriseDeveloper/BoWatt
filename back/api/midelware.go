@@ -36,6 +36,10 @@ func UploadValidationMiddleware() echo.MiddlewareFunc {
 				return badRequest(c, err.Error())
 			}
 
+			if err := validateTitle(c.FormValue("title")); err != nil {
+				return badRequest(c, err.Error())
+			}
+
 			return next(c)
 		}
 	}
@@ -80,6 +84,13 @@ func validateFile(fh *multipart.FileHeader, maxBytes int64) error {
 func validateTags(tags string) error {
 	if strings.TrimSpace(tags) == "" {
 		return errors.New("tags are required")
+	}
+	return nil
+}
+
+func validateTitle(title string) error {
+	if strings.TrimSpace(title) == "" {
+		return errors.New("title is required")
 	}
 	return nil
 }

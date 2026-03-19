@@ -1,32 +1,32 @@
 "use client";
 
 import { Message } from "@/components/message";
+import { NewImageData } from "@/sturctures/structures";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type Post = {
-  ID: string;
-  URL: string;
-  Tags?: string[];
-  CreatedAt: string;
-};
-
 const POSTS_PAGE_SIZE = 6;
+const SEARCH_DEBOUNCE_MS = 300;
 
 type FetchPostsParams = {
   page: number;
   limit: number;
+  tag?: string;
 };
 
 async function fetchPostsPage(
   backendUrl: string,
-  { page, limit }: FetchPostsParams,
-): Promise<Post[]> {
+  { page, limit, tag }: FetchPostsParams,
+): Promise<NewImageData[]> {
   const params = new URLSearchParams({
     page: String(page),
     limit: String(limit),
   });
+  const trimmedTag = tag?.trim();
+  if (trimmedTag) {
+    params.set("tag", trimmedTag);
+  }
   const res = await fetch(`${backendUrl}/posts?${params.toString()}`);
-  const data = (await res.json().catch(() => null)) as Post[] | null;
+  const data = (await res.json().catch(() => null)) as NewImageData[] | null;
   if (!res.ok || !Array.isArray(data)) {
     throw new Error("Failed to load posts");
   }
@@ -36,7 +36,7 @@ async function fetchPostsPage(
 export default function Home() {
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
   const apiBaseUrl = backendUrl ?? "";
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<NewImageData[]>([]);
   const [error, setError] = useState<string>("");
   const [initialLoading, setInitialLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -44,6 +44,16 @@ export default function Home() {
   const [nextPage, setNextPage] = useState(2);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const loadMoreInFlightRef = useRef(false);
+  const [search, setSearch] = useState<string>("");
+  const [debouncedSearch, setDebouncedSearch] = useState<string>("");
+
+  useEffect(() => {
+    const t = window.setTimeout(
+      () => setDebouncedSearch(search.trim()),
+      SEARCH_DEBOUNCE_MS,
+    );
+    return () => window.clearTimeout(t);
+  }, [search]);
 
   useEffect(() => {
     const apiUrl: string = backendUrl ?? "";
@@ -52,14 +62,19 @@ export default function Home() {
 
     async function loadFirstPage() {
       setInitialLoading(true);
+      setNextPage(2);
+      setHasMore(true);
 
       try {
         const batch = await fetchPostsPage(apiUrl, {
           page: 1,
           limit: POSTS_PAGE_SIZE,
+          tag: debouncedSearch,
         });
+        if (cancelled) return;
         setPosts(batch);
         setHasMore(batch.length === POSTS_PAGE_SIZE);
+        setError("");
       } catch {
         if (!cancelled) setError("Failed to load posts");
       } finally {
@@ -71,7 +86,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [backendUrl]);
+  }, [backendUrl, debouncedSearch]);
 
   const loadNextPage = useCallback(async () => {
     if (
@@ -90,6 +105,7 @@ export default function Home() {
       const batch = await fetchPostsPage(backendUrl, {
         page: nextPage,
         limit: POSTS_PAGE_SIZE,
+        tag: debouncedSearch,
       });
       setPosts((prev) => {
         const merged = [...prev];
@@ -104,7 +120,14 @@ export default function Home() {
       loadMoreInFlightRef.current = false;
       setLoadingMore(false);
     }
-  }, [backendUrl, hasMore, loadingMore, initialLoading, nextPage]);
+  }, [
+    backendUrl,
+    debouncedSearch,
+    hasMore,
+    loadingMore,
+    initialLoading,
+    nextPage,
+  ]);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -127,8 +150,34 @@ export default function Home() {
   return (
     <div>
       <main className="mx-auto max-w-5xl p-6">
+        <div>
+          <input
+            type="search"
+            placeholder="Search by tag"
+            className="w-full rounded border border-blue-500 px-3 py-2 text-white mb-5"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                setDebouncedSearch(search.trim());
+              }
+            }}
+            aria-label="Filter posts by tag"
+          />
+        </div>
         <h1 className="mb-6 text-2xl font-bold">Posts</h1>
-        <Message onNewImage={(data) => setPosts((prev) => [data, ...prev])} />
+        <Message
+          onNewImage={(data) => {
+            const q = debouncedSearch.toLowerCase();
+            setPosts((prev) => {
+              if (!q) return [data, ...prev];
+              const matches = data.Tags?.some((t) =>
+                t.toLowerCase().includes(q),
+              );
+              return matches ? [data, ...prev] : prev;
+            });
+          }}
+        />
 
         {error ? (
           <p className="mb-4 text-sm font-medium text-red-600">{error}</p>
@@ -145,6 +194,9 @@ export default function Home() {
 
           {posts.map((post) => (
             <div key={post.ID} className="rounded-lg bg-blue-950 shadow-md">
+              <h2 className="text-sm text-white p-2 text-center font-bold">
+                {post.Title}
+              </h2>
               <div className="overflow-hidden rounded bg-gray-50">
                 <img
                   src={`${apiBaseUrl}${post.URL}`}

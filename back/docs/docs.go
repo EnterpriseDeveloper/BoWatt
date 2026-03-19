@@ -63,6 +63,12 @@ const docTemplate = `{
                         "description": "Page size",
                         "name": "limit",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter: any tag contains this substring (case-insensitive)",
+                        "name": "tag",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -144,6 +150,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "title": {
+                    "type": "string"
                 },
                 "url": {
                     "type": "string"

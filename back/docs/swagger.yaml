@@ -9,6 +9,8 @@ definitions:
         items:
           type: string
         type: array
+      title:
+        type: string
       url:
         type: string
     type: object
@@ -48,6 +50,10 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: 'Filter: any tag contains this substring (case-insensitive)'
+        in: query
+        name: tag
+        type: string
       produces:
       - application/json
       responses:
